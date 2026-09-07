@@ -42,10 +42,25 @@ The footer "Book a free consultation" CTA opens a Cal.com booking modal. To enab
 Without `VITE_CAL_LINK`, the modal shows a setup panel instead of the scheduler.
 Calendar sync and email notifications are configured inside Cal.com itself.
 
+**Spam / abuse:** the site has no self-hosted form, so bookings are the only inbound
+channel. Harden them inside the Cal.com event type: enable email verification, turn on
+the booking CAPTCHA/anti-spam option, and keep the booking questions minimal.
+
+## Legal pages
+
+`public/privacy/index.html` and `public/terms/index.html` are standalone static pages
+(no bundle, linked from the footer and the booking modal, listed in the sitemap). Bump
+the "Last updated" date in each when the content changes. Both carry a note that they
+are not legal advice — have counsel review before relying on them.
+
 ## Pending assets
 
 Some sections render CSS fallbacks until real assets land:
 
-- `public/assets/ownership/product-marketplace.jpg` and `product-owned.jpg` — optional product photos for the comparison slider (CSS art direction renders when absent)
 - `public/assets/infrastructure/` — operations loop video (HLS or MP4)
 - System section card background imagery
+
+The comparison-slider "product photos" and the payment-rail cards are intentionally
+pure CSS. To swap in real art, add an `asset`/`logo` path back to the relevant data
+entry (see `src/components/dependency/VerticalPaymentDrop.jsx`) and drop the file into
+`public/assets/`.

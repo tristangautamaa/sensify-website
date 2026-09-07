@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import ShaderHeroBackground from './ShaderHeroBackground.jsx';
-import PixelTrail from '../react-bits/PixelTrail/PixelTrail.jsx';
 import ScrollVelocity from '../react-bits/ScrollVelocity/ScrollVelocity.jsx';
 
 import './Hero.css';
+
+// PixelTrail pulls in @react-three/fiber + three (~600 KB). It only ever
+// renders on fine-pointer, motion-allowed devices, so load it lazily and
+// keep three.js out of the entry chunk entirely for everyone else.
+const PixelTrail = lazy(() => import('../react-bits/PixelTrail/PixelTrail.jsx'));
 
 // The trail only earns its GPU cost on fine-pointer devices with motion allowed.
 function usePixelTrailEnabled() {
@@ -34,16 +38,18 @@ export default function Hero() {
       <ShaderHeroBackground />
 
       {pixelTrailEnabled && (
-        <div className="hero-pixel-layer" aria-hidden="true">
-          <PixelTrail
-            gridSize={56}
-            trailSize={0.08}
-            maxAge={260}
-            interpolate={5}
-            color="#D85A30"
-            gooeyFilter={{ id: 'sensify-goo-filter', strength: 1.7 }}
-          />
-        </div>
+        <Suspense fallback={null}>
+          <div className="hero-pixel-layer" aria-hidden="true">
+            <PixelTrail
+              gridSize={56}
+              trailSize={0.08}
+              maxAge={260}
+              interpolate={5}
+              color="#D85A30"
+              gooeyFilter={{ id: 'sensify-goo-filter', strength: 1.7 }}
+            />
+          </div>
+        </Suspense>
       )}
 
       <main className="hero-content">

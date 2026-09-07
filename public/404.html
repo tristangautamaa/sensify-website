@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030609" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found — Sensify</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #030609;
+        --text: #f5f7fa;
+        --muted: rgba(245, 247, 250, 0.6);
+        --cta: #d85a30;
+        --cta-hover: #c74d27;
+        --border: rgba(245, 247, 250, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 2rem;
+        background:
+          radial-gradient(46% 60% at 15% 10%, rgba(12, 68, 124, 0.5), transparent 62%),
+          radial-gradient(40% 52% at 88% 92%, rgba(216, 90, 48, 0.24), transparent 62%),
+          var(--bg);
+        color: var(--text);
+        font-family: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      main {
+        width: 100%;
+        max-width: 30rem;
+        text-align: center;
+      }
+
+      .mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+      }
+
+      .code {
+        font-family: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: #378add;
+        margin: 0 0 1rem;
+      }
+
+      h1 {
+        font-size: clamp(1.6rem, 5vw, 2.25rem);
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        margin: 0 0 0.85rem;
+      }
+
+      p {
+        font-size: 0.98rem;
+        line-height: 1.65;
+        color: var(--muted);
+        margin: 0 0 2rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.7rem 1.35rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      }
+
+      a:hover {
+        transform: translateY(-1px);
+      }
+
+      .primary {
+        background: var(--cta);
+        color: var(--text);
+      }
+
+      .primary:hover {
+        background: var(--cta-hover);
+      }
+
+      .secondary {
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+
+      .secondary:hover {
+        border-color: #378add;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="mark" src="/Logo/sensify-mark.png" alt="Sensify" width="48" height="48" />
+      <p class="code">Error 404</p>
+      <h1>This page went off the map.</h1>
+      <p>
+        The link may be broken or the page may have moved. Everything Sensify offers
+        lives on the home page.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/">Back to home</a>
+        <a class="secondary" href="/#contact">Book a consultation</a>
+      </div>
+    </main>
+  </body>
+</html>

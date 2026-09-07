@@ -108,6 +108,10 @@
   background: rgba(245, 247, 250, 0.92);
 }
 
+.clc-surface picture {
+  display: contents;
+}
+
 .clc-surface img {
   max-width: 78%;
   max-height: 70%;

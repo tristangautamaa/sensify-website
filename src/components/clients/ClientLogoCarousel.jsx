@@ -45,16 +45,24 @@ function useMediaFlag(query) {
   return matches;
 }
 
+/** '/Logo/foo.png' -> '/Logo/foo.webp' — a WebP sibling is committed for
+    every client mark (see public/Logo). The original stays as the <img>
+    fallback, so onError handling is unchanged. */
+const toWebp = (src) => src.replace(/\.(png|jpe?g)$/i, '.webp');
+
 function LogoTile({ logo, onFail }) {
   return (
     <div className={`clc-surface ${logo.surface === 'light' ? 'is-light' : 'is-dark'}`}>
-      <img
-        src={logo.src}
-        alt={logo.name}
-        loading="lazy"
-        draggable="false"
-        onError={() => onFail(logo.src)}
-      />
+      <picture>
+        <source type="image/webp" srcSet={toWebp(logo.src)} />
+        <img
+          src={logo.src}
+          alt={logo.name}
+          loading="lazy"
+          draggable="false"
+          onError={() => onFail(logo.src)}
+        />
+      </picture>
     </div>
   );
 }

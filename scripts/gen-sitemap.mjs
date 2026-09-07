@@ -22,8 +22,12 @@ function lastCommitDate() {
   }
 }
 
-// Single-page site: one entry. Add rows here when real routes ship.
-const URLS = [{ loc: `${ORIGIN}/`, changefreq: 'monthly', priority: '1.0' }];
+// Single-page marketing site plus the standalone legal pages under public/.
+const URLS = [
+  { loc: `${ORIGIN}/`, changefreq: 'monthly', priority: '1.0' },
+  { loc: `${ORIGIN}/privacy/`, changefreq: 'yearly', priority: '0.3' },
+  { loc: `${ORIGIN}/terms/`, changefreq: 'yearly', priority: '0.3' },
+];
 
 const lastmod = lastCommitDate();
 const body = URLS.map(

@@ -88,6 +88,13 @@ export default function BookingModal({ open, onClose }) {
             <p className="bm-subtitle">
               Choose an available time. The booking will be handled through Cal.com.
             </p>
+            <p className="bm-consent">
+              By booking you agree to our{' '}
+              <a href="/privacy/" target="_blank" rel="noreferrer noopener">
+                Privacy Policy
+              </a>
+              .
+            </p>
           </div>
           <button
             ref={closeButtonRef}

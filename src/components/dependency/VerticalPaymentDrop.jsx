@@ -16,19 +16,12 @@ import './VerticalPaymentDrop.css';
  * Reduced motion: the loop is disabled and a static stacked layout renders.
  * The loop also pauses while the section is off-screen.
  *
- * No official payment-provider branding is bundled. Cards render designed
- * generic fallbacks; drop approved assets into /public/assets/payments/ and
- * they are picked up automatically (missing files hide gracefully).
+ * No official payment-provider branding is bundled. Every card renders a
+ * designed generic fallback. To use real art for a card, add an `asset`
+ * (and optionally `logo`) path to its entry below and drop the file into
+ * /public/assets/payments/ — DropCardSurface picks it up and still degrades
+ * gracefully if the file is missing.
  */
-
-// TODO: Replace payment fallback surfaces with approved brand/payment assets.
-// Suggested files:
-// /assets/payments/va-card.png
-// /assets/payments/qris-card.png
-// /assets/payments/ewallet-card.png
-// /assets/payments/card-payment.png
-// /assets/payments/whatsapp-checkout.png
-// Optional logos: matching *-logo.svg files in the same folder.
 const PAYMENT_CARDS = [
   {
     id: 'va',
@@ -36,8 +29,6 @@ const PAYMENT_CARDS = [
     type: 'BANK TRANSFER',
     description:
       'A structured bank-transfer path for customers who prefer account-based payment.',
-    asset: '/assets/payments/va-card.png',
-    logo: '/assets/payments/va-logo.svg',
     accent: '#378ADD',
     fallbackGradient: 'linear-gradient(135deg, #0C447C 0%, #07111C 55%, #378ADD 100%)',
   },
@@ -46,8 +37,6 @@ const PAYMENT_CARDS = [
     method: 'QRIS',
     type: 'SCAN TO PAY',
     description: 'A scan-to-pay flow built around Indonesian mobile checkout behavior.',
-    asset: '/assets/payments/qris-card.png',
-    logo: '/assets/payments/qris-logo.svg',
     accent: '#F5F7FA',
     fallbackGradient: 'linear-gradient(135deg, #F5F7FA 0%, #DCE6F2 45%, #378ADD 100%)',
   },
@@ -56,8 +45,6 @@ const PAYMENT_CARDS = [
     method: 'E-Wallet',
     type: 'MOBILE PAYMENT',
     description: 'A mobile-first wallet path for customers who want fast, familiar checkout.',
-    asset: '/assets/payments/ewallet-card.png',
-    logo: '/assets/payments/ewallet-logo.svg',
     accent: '#00AEEF',
     fallbackGradient: 'linear-gradient(135deg, #00AEEF 0%, #0C447C 58%, #07111C 100%)',
   },
@@ -66,8 +53,6 @@ const PAYMENT_CARDS = [
     method: 'Credit Card',
     type: 'DIRECT PAYMENT',
     description: 'A direct card path for customers who prefer to pay in one step.',
-    asset: '/assets/payments/card-payment.png',
-    logo: '/assets/payments/card-logo.svg',
     accent: '#D85A30',
     fallbackGradient: 'linear-gradient(135deg, #D85A30 0%, #07111C 60%, #0C447C 100%)',
   },
@@ -76,8 +61,6 @@ const PAYMENT_CARDS = [
     method: 'Assisted Checkout',
     type: 'WHATSAPP SUPPORT',
     description: 'A human-assisted order path for customers who want confirmation before purchase.',
-    asset: '/assets/payments/whatsapp-checkout.png',
-    logo: '/assets/payments/whatsapp-logo.svg',
     accent: '#25D366',
     fallbackGradient: 'linear-gradient(135deg, #07111C 0%, #0C447C 54%, #25D366 100%)',
   },
@@ -301,8 +284,10 @@ export default function VerticalPaymentDrop() {
  * generic payment-method names only.
  */
 function DropCardSurface({ card }) {
-  const [assetOk, setAssetOk] = useState(true);
-  const [logoOk, setLogoOk] = useState(true);
+  // Optional local art: only attempt the <img> when a path is actually set,
+  // so an unconfigured card renders the designed fallback with zero 404s.
+  const [assetOk, setAssetOk] = useState(Boolean(card.asset));
+  const [logoOk, setLogoOk] = useState(Boolean(card.logo));
   const light = card.id === 'qris';
 
   if (assetOk) {
