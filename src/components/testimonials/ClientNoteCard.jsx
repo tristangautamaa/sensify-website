@@ -46,13 +46,19 @@ export default function ClientNoteCard({
           aria-hidden={showLogo ? undefined : true}
         >
           {showLogo ? (
-            <img
-              src={avatarSrc}
-              alt={avatarAlt}
-              loading="lazy"
-              className="h-full w-full object-contain p-1.5"
-              onError={() => setLogoFailed(true)}
-            />
+            <picture className="contents">
+              <source
+                type="image/webp"
+                srcSet={avatarSrc.replace(/\.(png|jpe?g)$/i, '.webp')}
+              />
+              <img
+                src={avatarSrc}
+                alt={avatarAlt}
+                loading="lazy"
+                className="h-full w-full object-contain p-1.5"
+                onError={() => setLogoFailed(true)}
+              />
+            </picture>
           ) : (
             avatarFallback
           )}

@@ -18,10 +18,9 @@ import './OptimizedVideo.css';
  * - A gradient placeholder + loading indicator cover the frame until
  *   `canplay` fires, so a missing poster never breaks layout.
  *
- * TODO: Export a WebM version for modern browsers (public/Video/transition.webm)
- *       and render <source type="video/webm"> before the MP4 fallback.
- * TODO: Create /Video/transition-poster.jpg from a polished frame for
- *       faster perceived loading (ffmpeg was not available at build time).
+ * The single source is a muted, audio-stripped H.264 MP4 (~900 KB for the
+ * 8 s 720p hero loop). A VP9/WebM sibling was tested and came out larger for
+ * this clip, so MP4 stays the only source.
  */
 export default function OptimizedVideo({
   src,

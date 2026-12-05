@@ -1,65 +1,66 @@
-import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+import { loaderSettled } from '../../utils/loaderSignal.js';
+
+const ShaderHeroCanvas = lazy(() => import('./ShaderHeroCanvas.jsx'));
 
 // Animated cinematic gradient behind the whole hero, in the logo-matched
 // palette (light neutral / primary blue / CTA orange). The .shader-bg element
 // carries a layered CSS radial-gradient fallback in the same palette, so the
-// page still reads correctly while WebGL warms up (or if it fails).
+// page still reads correctly while WebGL warms up, if it fails, or when the
+// canvas is intentionally never mounted.
+//
+// The ~600 KB three.js / ShaderGradient stack is code-split (lazy import) and
+// only fetched once the entry loader's logo reveal has finished and the
+// browser is idle, so it never competes with first paint, the React mount or
+// the reveal's frames. The AiLoader overlay holds its closing frame for a
+// moment after that, which hides the swap from CSS fallback to live canvas.
+//
+// The canvas is skipped entirely — three.js never downloads, WebGL never
+// runs — when the user prefers reduced motion, or on phones (≤767px), where
+// the full-viewport animated gradient costs battery and GPU for no real gain.
+// In every skipped case the layered CSS radial-gradient on .shader-bg is the
+// final background.
 export default function ShaderHeroBackground() {
+  const [mountCanvas, setMountCanvas] = useState(false);
+
+  useEffect(() => {
+    const skip = window.matchMedia(
+      '(prefers-reduced-motion: reduce), (max-width: 767px)'
+    ).matches;
+    if (skip) return undefined;
+
+    let cancelled = false;
+    let idleId;
+    let timeoutId;
+
+    // Wait for the entry loader's glass reveal to finish first: downloading
+    // and compiling three.js mid-reveal would drop its frames.
+    loaderSettled.then(() => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(() => setMountCanvas(true), { timeout: 2500 });
+      } else {
+        timeoutId = window.setTimeout(() => setMountCanvas(true), 900);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, []);
+
   return (
     <div className="shader-bg" aria-hidden="true">
-      <ShaderGradientCanvas
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%'
-        }}
-        pixelDensity={1}
-        fov={45}
-        pointerEvents="none"
-      >
-        <ShaderGradient
-          animate="on"
-          axesHelper="off"
-          brightness={0.8}
-          cAzimuthAngle={270}
-          cDistance={0.5}
-          cPolarAngle={180}
-          cameraZoom={15}
-          color1="#F5F7FA"
-          color2="#0C447C"
-          color3="#D85A30"
-          destination="onCanvas"
-          embedMode="off"
-          envPreset="city"
-          format="gif"
-          fov={45}
-          frameRate={10}
-          gizmoHelper="hide"
-          grain="on"
-          lightType="env"
-          pixelDensity={1}
-          positionX={-0.1}
-          positionY={0}
-          positionZ={0}
-          range="disabled"
-          rangeEnd={40}
-          rangeStart={0}
-          reflection={0.4}
-          rotationX={0}
-          rotationY={130}
-          rotationZ={70}
-          shader="defaults"
-          type="sphere"
-          uAmplitude={3.2}
-          uDensity={0.8}
-          uFrequency={5.5}
-          uSpeed={0.3}
-          uStrength={0.3}
-          uTime={0}
-          wireframe={false}
-        />
-      </ShaderGradientCanvas>
+      {mountCanvas && (
+        <Suspense fallback={null}>
+          <ShaderHeroCanvas />
+        </Suspense>
+      )}
       <div className="shader-vignette" />
     </div>
   );

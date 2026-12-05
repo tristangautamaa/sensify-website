@@ -6,8 +6,7 @@ import { Search, ShoppingCart, Star, MessageCircle, Truck, ShieldCheck, Store } 
  * marketplace logos or trademarked UI. Presentational only; the parent
  * slider handles aria.
  *
- * Product photo: uses /assets/ownership/product-marketplace.jpg when the
- * asset exists, otherwise the CSS studio-shot fallback underneath shows.
+ * Product photo is a pure-CSS studio shot — no bitmap asset.
  */
 const CATEGORIES = ['Fashion', 'Beauty', 'Home', 'Gadget', 'Local Brand'];
 const COLORS = ['Navy', 'Sand', 'Black'];
@@ -54,16 +53,6 @@ function ProductPhoto() {
         <div className="absolute top-[24%] left-[16%] h-[13%] w-[22%] rounded-sm border border-[rgba(255,255,255,0.16)]" />
         <div className="absolute top-[24%] right-[16%] h-[13%] w-[22%] rounded-sm border border-[rgba(255,255,255,0.16)]" />
       </div>
-      {/* Optional real asset on top of the CSS fallback */}
-      <img
-        src="/assets/ownership/product-marketplace.jpg"
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
-      />
       <span className="absolute top-2 left-2 rounded-sm bg-[#E4572E] px-1.5 py-0.5 text-[9px] font-bold text-white">
         -25%
       </span>

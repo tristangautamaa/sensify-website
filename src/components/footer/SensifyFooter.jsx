@@ -208,6 +208,14 @@ export default function SensifyFooter() {
         {/* Bottom bar */}
         <div className="sf-bottom">
           <span>© 2026 Sensify. Built for brands ready to grow beyond rented traffic.</span>
+          <span className="sf-legal">
+            <a href="/privacy/" className="sf-link">
+              Privacy
+            </a>
+            <a href="/terms/" className="sf-link">
+              Terms
+            </a>
+          </span>
           <span className="sf-crafted">Crafted for owned-channel growth</span>
         </div>
 

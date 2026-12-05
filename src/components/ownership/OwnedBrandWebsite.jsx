@@ -6,8 +6,7 @@ import { ShoppingBag, Sparkles } from 'lucide-react';
  * trust row, and product story cards. A customer-facing storefront, not a
  * dashboard. Presentational only; the parent slider handles aria.
  *
- * Campaign photo: uses /assets/ownership/product-owned.jpg when the asset
- * exists, otherwise the CSS campaign-shot fallback underneath shows.
+ * Campaign photo is a pure-CSS shot — no bitmap asset.
  */
 const NAV_LINKS = ['Collection', 'Story', 'Fit Guide', 'Journal'];
 const TRUST_ITEMS = ['QRIS', 'Virtual Account', 'E-Wallet', 'Cards', 'WhatsApp support'];
@@ -44,16 +43,6 @@ function CampaignVisual() {
         <div className="absolute top-[24%] left-[16%] h-[13%] w-[22%] rounded-sm border border-[rgba(245,247,250,0.2)]" />
         <div className="absolute top-[24%] right-[16%] h-[13%] w-[22%] rounded-sm border border-[rgba(245,247,250,0.2)]" />
       </div>
-      {/* Optional real asset on top of the CSS fallback */}
-      <img
-        src="/assets/ownership/product-owned.jpg"
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
-      />
       <span className="font-mono absolute bottom-3 left-3 text-[7.5px] tracking-[0.24em] text-[rgba(245,247,250,0.55)] md:text-[8.5px]">
         CAMPAIGN 01 — THE OVERSHIRT
       </span>

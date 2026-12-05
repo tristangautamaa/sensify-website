@@ -6,7 +6,8 @@
  * sees a single word of copy. This writes the real markup into the HTML.
  *
  * The snapshot is deliberately taken while AiLoader is still on screen
- * (App.jsx clears `loading` on a 2200 ms timer). Every section is mounted
+ * (its glass logo reveal runs ~4-5 s before App.jsx clears `loading`;
+ * SNAPSHOT_DELAY_MS stays well inside that). Every section is mounted
  * underneath the fixed overlay from the first render, so the snapshot holds
  * the full page text *and* the loader. Because main.jsx uses createRoot —
  * which wipes #root children on mount — matching the loader frame is what

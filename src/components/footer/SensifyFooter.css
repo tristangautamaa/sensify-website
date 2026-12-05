@@ -303,6 +303,11 @@
   color: rgba(245, 247, 250, 0.48);
 }
 
+.sf-legal {
+  display: flex;
+  gap: 1.5rem;
+}
+
 .sf-crafted {
   font-family: var(--font-mono);
   font-size: 0.58rem;
