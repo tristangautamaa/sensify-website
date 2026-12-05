@@ -100,10 +100,22 @@ interface LogoData {
   sdf: Float32Array
 }
 
+// Same-origin images never taint the canvas, so they load in plain (no-cors) mode. That also lets
+// them reuse a `<link rel="preload" as="image">` and any `<img>` of the same file: a CORS request
+// would not match those and the browser would download the image twice.
+function isCrossOrigin(src: string) {
+  if (src.startsWith("data:") || src.startsWith("blob:")) return false
+  try {
+    return new URL(src, window.location.href).origin !== window.location.origin
+  } catch {
+    return true
+  }
+}
+
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
-    if (!src.startsWith("data:")) img.crossOrigin = "anonymous"
+    if (isCrossOrigin(src)) img.crossOrigin = "anonymous"
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error("GlassIconReveal: the logo could not be loaded"))
     img.src = src
@@ -552,41 +564,66 @@ void main() {
  * ------------------------------------------------------------------ */
 type Frame = ReturnType<typeof frameAt>
 
+type GlStatus = "pending" | "ready" | "failed"
+
+// The fragment shader is heavy: an uncached link can block the main thread for most of a second
+// (ANGLE/D3D11). With KHR_parallel_shader_compile it compiles in the background and `status()`
+// polls COMPLETION_STATUS_KHR, so the logo SDF and the page mount overlap it. Without the
+// extension the first `status()` call blocks, as a plain link would.
 function createRenderer(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: false })
   if (!gl) return null
-  const compile = (type: number, src: string) => {
+  const parallel = gl.getExtension("KHR_parallel_shader_compile")
+  const shader = (type: number, src: string) => {
     const sh = gl.createShader(type)!
     gl.shaderSource(sh, src)
     gl.compileShader(sh)
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || "shader")
     return sh
   }
+  const vs = shader(gl.VERTEX_SHADER, VERT)
+  const fs = shader(gl.FRAGMENT_SHADER, FRAG)
   const prog = gl.createProgram()!
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT))
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG))
+  gl.attachShader(prog, vs)
+  gl.attachShader(prog, fs)
   gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "program")
-  gl.useProgram(prog)
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const loc = gl.getAttribLocation(prog, "aPos")
-  gl.enableVertexAttribArray(loc)
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-
+  let state: GlStatus = "pending"
   const U: Record<string, WebGLUniformLocation | null> = {}
-  const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) as number
-  for (let i = 0; i < count; i++) {
-    const info = gl.getActiveUniform(prog, i)!
-    U[info.name] = gl.getUniformLocation(prog, info.name)
-  }
-
   const sdfTex = gl.createTexture()
   const colTex = gl.createTexture()
-  gl.uniform1i(U.uSdf, 0)
-  gl.uniform1i(U.uCol, 1)
+  let pendingLogo: LogoData | null = null
   let hasLogo = false
+
+  // Everything that needs the linked program; runs once the link has finished.
+  function finishLink() {
+    if (!gl!.getProgramParameter(prog, gl!.LINK_STATUS)) {
+      state = "failed"
+      const log = [gl!.getShaderInfoLog(vs), gl!.getShaderInfoLog(fs), gl!.getProgramInfoLog(prog)].filter(Boolean).join("\n")
+      console.error(new Error(log || "GlassIconReveal: the shader could not be built"))
+      return
+    }
+    gl!.useProgram(prog)
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, gl!.createBuffer())
+    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl!.STATIC_DRAW)
+    const loc = gl!.getAttribLocation(prog, "aPos")
+    gl!.enableVertexAttribArray(loc)
+    gl!.vertexAttribPointer(loc, 2, gl!.FLOAT, false, 0, 0)
+    const count = gl!.getProgramParameter(prog, gl!.ACTIVE_UNIFORMS) as number
+    for (let i = 0; i < count; i++) {
+      const info = gl!.getActiveUniform(prog, i)!
+      U[info.name] = gl!.getUniformLocation(prog, info.name)
+    }
+    gl!.uniform1i(U.uSdf, 0)
+    gl!.uniform1i(U.uCol, 1)
+    state = "ready"
+    if (pendingLogo) upload(pendingLogo)
+    pendingLogo = null
+  }
+
+  function status(): GlStatus {
+    if (state === "pending" && (!parallel || gl!.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR))) finishLink()
+    return state
+  }
 
   const params = (filter: number) => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
@@ -595,7 +632,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   }
 
-  function setLogo(logo: LogoData) {
+  function upload(logo: LogoData) {
     gl!.activeTexture(gl!.TEXTURE0)
     gl!.bindTexture(gl!.TEXTURE_2D, sdfTex)
     gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
@@ -612,8 +649,13 @@ function createRenderer(canvas: HTMLCanvasElement) {
     hasLogo = true
   }
 
+  function setLogo(logo: LogoData) {
+    if (state === "ready") upload(logo)
+    else pendingLogo = logo
+  }
+
   function render(fr: Frame, w: number, h: number, tilePx: number) {
-    if (!hasLogo) return
+    if (state !== "ready" || !hasLogo) return
     gl!.viewport(0, 0, w, h)
     gl!.uniform2f(U.uCenter, w / 2, h / 2)
     gl!.uniform1f(U.uTile, tilePx)
@@ -634,7 +676,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl!.getExtension("WEBGL_lose_context")?.loseContext()
   }
 
-  return { setLogo, render, dispose }
+  return { status, setLogo, render, dispose }
 }
 
 /* ------------------------------------------------------------------ *
@@ -872,7 +914,10 @@ export function GlassIconReveal({
   React.useEffect(() => {
     const wrap = wrapRef.current
     if (!wrap) return
-    const engine = startEngine(wrap, live)
+    const engine = startEngine(wrap, live, () => {
+      engineRef.current = null
+      setFallback(true)
+    })
     if (!engine) {
       setFallback(true)
       return
@@ -969,8 +1014,9 @@ export function GlassIconReveal({
 }
 
 // Owns the canvas: a fresh one per mount (a lost context can never be revived on the same element),
-// drawn only while on screen and only when something changed.
-function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
+// drawn only while on screen and only when something changed. `onFail` runs if the shader turns out
+// not to build (known only once the background compile finishes); the engine has torn itself down.
+function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>, onFail: () => void) {
   const canvas = document.createElement("canvas")
   canvas.setAttribute("aria-hidden", "true")
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block"
@@ -999,11 +1045,20 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
   let raf = 0
   let last = 0
   let stillTimer = 0
+  let dead = false
 
   function tick(now: number) {
     raf = 0
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
+    // Until the shader is built nothing draws and the reveal clock stays at its start.
+    const gs: GlStatus = renderer && !lost ? renderer.status() : "pending"
+    if (gs === "failed") {
+      teardown()
+      onFail()
+      return
+    }
+    const ready = gs === "ready"
     const { settings: P, loop, speed, time: fixed } = live.current
     const end = endOf(P)
     if (fixed !== undefined) {
@@ -1011,7 +1066,7 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
       playing = false
       time = fixed
       outro = clamp01((fixed - end - Math.max(0.05, P.hold)) / OUTRO)
-    } else if (playing && logo) {
+    } else if (playing && logo && ready) {
       if (pauseLeft > 0) {
         // Loop pause: hold the finished logo (nothing to redraw), then blur it away so the next
         // reveal starts empty.
@@ -1037,7 +1092,7 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
         dirty = true
       }
     }
-    if (dirty && logo && renderer && !lost) {
+    if (dirty && logo && ready && renderer && !lost) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const cw = canvas.clientWidth
       const ch = canvas.clientHeight
@@ -1051,11 +1106,11 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
       renderer.render(frameAt(Math.min(time, end), P, outro), w, h, tile * dpr)
       dirty = false
     }
-    if (visible && playing && logo && !lost) raf = requestAnimationFrame(tick)
+    if (visible && !lost && (!ready || (playing && logo))) raf = requestAnimationFrame(tick)
   }
 
   function kick() {
-    if (raf || !visible || lost) return
+    if (raf || !visible || lost || dead) return
     last = performance.now()
     raf = requestAnimationFrame(tick)
   }
@@ -1093,6 +1148,20 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
   canvas.addEventListener("webglcontextlost", onLost)
   canvas.addEventListener("webglcontextrestored", onRestored)
 
+  function teardown() {
+    if (dead) return
+    dead = true
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    window.clearTimeout(stillTimer)
+    io.disconnect()
+    ro.disconnect()
+    canvas.removeEventListener("webglcontextlost", onLost)
+    canvas.removeEventListener("webglcontextrestored", onRestored)
+    renderer?.dispose()
+    canvas.remove()
+  }
+
   return {
     setLogo(data: LogoData) {
       logo = data
@@ -1125,16 +1194,7 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
       dirty = true
       kick()
     },
-    dispose() {
-      if (raf) cancelAnimationFrame(raf)
-      window.clearTimeout(stillTimer)
-      io.disconnect()
-      ro.disconnect()
-      canvas.removeEventListener("webglcontextlost", onLost)
-      canvas.removeEventListener("webglcontextrestored", onRestored)
-      renderer?.dispose()
-      canvas.remove()
-    },
+    dispose: teardown,
   }
 }
 

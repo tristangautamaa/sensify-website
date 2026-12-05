@@ -6,7 +6,8 @@ import './AiLoader.css';
 
 // 1024px rebuild of sensify-mark.png (master: sensify-mark-hd.png): white
 // keying fringe removed, contours smoothed. The reveal zooms the mark ~2x, so
-// the 185px original went soft. Preloaded in index.html.
+// the 185px original went soft. Fetched early via the menu's <img> in the
+// prerendered HTML (same file, same request mode, so it downloads once).
 const LOGO_SRC = '/Logo/sensify-mark-hd.webp';
 const BACKDROP = '#030609'; // = --color-hero-bg, so the fade-out has no seam
 
