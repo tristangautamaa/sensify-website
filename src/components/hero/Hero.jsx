@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
+import { loaderSettled } from '../../utils/loaderSignal.js';
 import ShaderHeroBackground from './ShaderHeroBackground.jsx';
 import ScrollVelocity from '../react-bits/ScrollVelocity/ScrollVelocity.jsx';
 
@@ -11,19 +12,32 @@ import './Hero.css';
 const PixelTrail = lazy(() => import('../react-bits/PixelTrail/PixelTrail.jsx'));
 
 // The trail only earns its GPU cost on fine-pointer devices with motion allowed.
+// It waits for the entry loader's glass reveal to finish: nobody can see the
+// trail behind the overlay, and loading three.js mid-reveal drops its frames.
 function usePixelTrailEnabled() {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const pointerFine = window.matchMedia('(pointer: fine)');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setEnabled(pointerFine.matches && !reducedMotion.matches);
-    update();
-    pointerFine.addEventListener('change', update);
-    reducedMotion.addEventListener('change', update);
+    let cancelled = false;
+    let unsubscribe = () => {};
+
+    loaderSettled.then(() => {
+      if (cancelled) return;
+      const pointerFine = window.matchMedia('(pointer: fine)');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => setEnabled(pointerFine.matches && !reducedMotion.matches);
+      update();
+      pointerFine.addEventListener('change', update);
+      reducedMotion.addEventListener('change', update);
+      unsubscribe = () => {
+        pointerFine.removeEventListener('change', update);
+        reducedMotion.removeEventListener('change', update);
+      };
+    });
+
     return () => {
-      pointerFine.removeEventListener('change', update);
-      reducedMotion.removeEventListener('change', update);
+      cancelled = true;
+      unsubscribe();
     };
   }, []);
 

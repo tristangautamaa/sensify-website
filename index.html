@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#030609" />
+    <!-- Entry loader's logo: fetch it before the JS bundle boots. crossorigin
+         matches the loader's anonymous-CORS image request, so it is reused. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/Logo/sensify-mark-hd.webp"
+      crossorigin="anonymous"
+      fetchpriority="high"
+    />
 
     <title>Sensify — AI-Powered Storefront for Growing Brands in Indonesia</title>
     <meta
@@ -43,7 +53,7 @@
         "@id": "https://sensify.id/#organization",
         "name": "Sensify",
         "url": "https://sensify.id/",
-        "logo": "https://sensify.id/Logo/sensify-mark.png",
+        "logo": "https://sensify.id/Logo/sensify-mark-hd.png",
         "image": "https://sensify.id/og-image.png",
         "description": "Sensify builds and maintains owned storefronts for growing brands, so they are not fully dependent on marketplaces.",
         "areaServed": { "@type": "Country", "name": "Indonesia" },
@@ -91,7 +101,7 @@
         "name": "Sensify",
         "url": "https://sensify.id/",
         "image": "https://sensify.id/og-image.png",
-        "logo": "https://sensify.id/Logo/sensify-mark.png",
+        "logo": "https://sensify.id/Logo/sensify-mark-hd.png",
         "description": "Sensify builds and maintains owned storefronts for growing Indonesian brands moving beyond marketplace-only selling.",
         "telephone": "+628987650647",
         "email": "sensify.ai@gmail.com",

@@ -18,7 +18,7 @@ const asDataUri = (path, mime) =>
 
 const geist600 = asDataUri('node_modules/@fontsource/geist/files/geist-latin-600-normal.woff2', 'font/woff2');
 const geist400 = asDataUri('node_modules/@fontsource/geist/files/geist-latin-400-normal.woff2', 'font/woff2');
-const mark = asDataUri('public/Logo/sensify-mark.png', 'image/png');
+const mark = asDataUri('public/Logo/sensify-mark-hd.png', 'image/png');
 
 const html = `<!doctype html>
 <html>

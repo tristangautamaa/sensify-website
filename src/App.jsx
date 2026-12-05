@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import useMediaQuery from './hooks/useMediaQuery.js';
 import AiLoader from './components/loader/AiLoader.jsx';
@@ -15,9 +15,10 @@ import ClientLogoSection from './components/clients/ClientLogoSection.jsx';
 import SmartFAQSection from './components/faq/SmartFAQSection.jsx';
 import SensifyFooter from './components/footer/SensifyFooter.jsx';
 
-// Background-keyed from Logo/logo-main.jpg (light JPG).
-// TODO: replace with the official transparent PNG/SVG logo for production.
-const sensifyLogo = '/Logo/sensify-mark.png';
+// 1024px clean rebuild of the mark (no white keying fringe on dark). Same
+// file the entry loader preloads, so it is already cached here.
+// TODO: replace with the official vector logo once available.
+const sensifyLogo = '/Logo/sensify-mark-hd.webp';
 
 const menuItems = [
   { label: 'Home', ariaLabel: 'Go to homepage', link: '#home' },
@@ -41,13 +42,17 @@ export default function App() {
     ? menuItems.filter((item) => item.link !== '#ownership')
     : menuItems;
 
-  // ShaderGradient exposes no reliable "ready" callback, so the loader runs
-  // on a timed fallback — long enough for the shader's first frames, and it
-  // can never get stuck.
+  // The loader decides when it is done (glass reveal finished + a short hold,
+  // with its own failsafe) and calls onFinish. Once its fade-out has run it
+  // unmounts, which frees its WebGL context.
+  const [loaderMounted, setLoaderMounted] = useState(true);
+  const handleLoaderFinish = useCallback(() => setLoading(false), []);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 2200);
+    if (loading) return undefined;
+    const timer = window.setTimeout(() => setLoaderMounted(false), 900);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [loading]);
 
   // Lock body scroll only while the entry loader is visible.
   useEffect(() => {
@@ -64,7 +69,7 @@ export default function App() {
 
   return (
     <>
-      <AiLoader isLoading={loading} text="Sensify" subtitle="Preparing owned channel" />
+      {loaderMounted && <AiLoader isLoading={loading} onFinish={handleLoaderFinish} />}
 
       {/* App-level so the fixed overlay wins the root stacking context —
           keeping it inside the hero traps the open panel behind sections
